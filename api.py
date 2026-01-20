@@ -7,6 +7,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Dict, Optional
+from contextlib import asynccontextmanager
 import uvicorn
 import logging
 
@@ -16,11 +17,34 @@ from agent import SwanglishAgent
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Initialize FastAPI app
+# Initialize agent (singleton pattern)
+agent: Optional[SwanglishAgent] = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Manage application lifecycle."""
+    global agent
+    # Startup
+    try:
+        agent = SwanglishAgent()
+        logger.info("Swanglish Agent initialized successfully")
+    except Exception as e:
+        logger.error(f"Failed to initialize agent: {str(e)}")
+        raise
+    
+    yield
+    
+    # Shutdown (cleanup if needed)
+    logger.info("Shutting down Swanglish Agent")
+
+
+# Initialize FastAPI app with lifespan
 app = FastAPI(
     title="Swanglish Multilingual Agent API",
     description="A conversational AI agent for Swahili-English communication",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
 # Configure CORS
@@ -31,9 +55,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Initialize agent (singleton pattern)
-agent: Optional[SwanglishAgent] = None
 
 
 # Request/Response models
@@ -59,18 +80,6 @@ class HistoryResponse(BaseModel):
     """Response model for conversation history."""
     history: List[Dict[str, str]]
     session_id: str
-
-
-@app.on_event("startup")
-async def startup_event():
-    """Initialize the agent on startup."""
-    global agent
-    try:
-        agent = SwanglishAgent()
-        logger.info("Swanglish Agent initialized successfully")
-    except Exception as e:
-        logger.error(f"Failed to initialize agent: {str(e)}")
-        raise
 
 
 @app.get("/", response_model=HealthResponse)
