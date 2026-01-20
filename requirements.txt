@@ -1,0 +1,22 @@
+# Azure and Microsoft Foundry dependencies
+azure-ai-ml>=1.12.0
+azure-identity>=1.15.0
+azure-core>=1.29.0
+
+# OpenAI and AI dependencies
+openai>=1.12.0
+promptflow>=1.8.0
+promptflow-tools>=1.4.0
+
+# Data processing
+pandas>=2.0.0
+numpy>=1.24.0
+
+# API and web framework
+fastapi>=0.104.0
+uvicorn>=0.24.0
+pydantic>=2.5.0
+
+# Utilities
+python-dotenv>=1.0.0
+requests>=2.31.0
